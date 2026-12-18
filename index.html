@@ -116,9 +116,9 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
 .has-mega.open .mega{opacity:1;visibility:visible;transform:none}
 .brands{position:relative;list-style:none;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;background:var(--paper);border:2px solid var(--ink);border-radius:20px;padding:14px;box-shadow:0 18px 40px rgba(0,0,0,.14)}
 .brands li{list-style:none}
-.brands .b{display:flex;justify-content:center;align-items:center;width:100%;min-height:46px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:transparent;font:500 .84rem/1.25 var(--body);color:var(--ink);cursor:pointer;text-align:center;text-decoration:none;transition:background .18s,color .18s,border-color .18s}
+.brands .b{display:flex;justify-content:center;align-items:center;width:100%;min-height:46px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:transparent;font:500 .84rem/1.25 var(--body);color:var(--ink);cursor:pointer;text-align:center;transition:background .18s,color .18s,border-color .18s}
 .brands .b::after{display:none;content:"→";opacity:0;transform:translateX(-6px);transition:opacity .18s,transform .18s}
-.brands li.on>.b,.brands .b:hover{background:var(--ink);color:var(--paper);border-color:var(--ink);text-decoration:none}
+.brands li.on>.b{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .brands li.on>.b::after{opacity:1;transform:none}
 .brands .solo{grid-column:1/-1;margin-top:4px;padding-top:8px;border-top:1px solid var(--line)}
 .top nav .brands .solo a{display:flex;align-items:center;height:36px;padding:0 12px;border-radius:10px;font-weight:700;font-size:.86rem;text-decoration:none}
@@ -322,28 +322,26 @@ const products = [];
   const desk=()=>matchMedia('(min-width:861px) and (hover:hover)').matches;
 
   const brandLinks={
+    'Chrome Hearts':'showroom-chrome-hearts.html',
     'Ralph Lauren':'ralph-lauren.html',
     'Stüssy':'stussy.html'
   };
   BRANDS.forEach(b=>{
     const li=mk('li'), cats=mk('div','cats');
-    const el=brandLinks[b]?mk('a','b',b):mk('button','b',b);
+    // Hai thương hiệu này là liên kết chuyển trang nội bộ trên cùng một tab.
     if(brandLinks[b]){
-      el.href=brandLinks[b];
-      el.target='_self';
+      const link=mk('a','b',b);
+      link.href=brandLinks[b];
+      link.target='_self';
+      li.appendChild(link);
     }else{
-      el.type='button';
+      const btn=mk('button','b',b);
+      btn.type='button'; btn.setAttribute('aria-expanded','false');
+      li.appendChild(btn);
+      cats.appendChild(mk('p','ct',b));
+      CATS.forEach(c=>{const a=mk('a',null,c);a.href='#san-pham-loc';a.dataset.brand=b;a.dataset.cat=c;cats.appendChild(a);});
+      li.appendChild(cats);
     }
-    el.setAttribute('aria-expanded','false');
-    li.appendChild(el);
-    cats.appendChild(mk('p','ct',b));
-    CATS.forEach(c=>{
-      const a=mk('a',null,c);
-      a.href=brandLinks[b]?brandLinks[b]:'#san-pham-loc';
-      if(!brandLinks[b]){a.dataset.brand=b;a.dataset.cat=c;}
-      cats.appendChild(a);
-    });
-    li.appendChild(cats);
     list.appendChild(li);
   });
   const solo=mk('li','solo'), sa=mk('a',null,'Túi nữ');
@@ -351,7 +349,7 @@ const products = [];
   solo.appendChild(sa); list.appendChild(solo);
 
   const lis=[...list.children].filter(l=>!l.classList.contains('solo'));
-  const setOn=li=>lis.forEach(l=>{const on=l===li;l.classList.toggle('on',on);l.firstChild.setAttribute('aria-expanded',on);});
+  const setOn=li=>lis.forEach(l=>{const on=l===li;l.classList.toggle('on',on);if(l.firstChild.tagName==='BUTTON')l.firstChild.setAttribute('aria-expanded',on);});
   let t,sw;
   const open=()=>{clearTimeout(t);hm.classList.add('open');trig.setAttribute('aria-expanded','true');};
   const close=()=>{clearTimeout(t);clearTimeout(sw);hm.classList.remove('open');setOn(null);trig.setAttribute('aria-expanded','false');};
@@ -370,19 +368,16 @@ const products = [];
   };
   lis.forEach(li=>{
     const btn=li.firstChild;
+    // Không gắn xử lý xổ danh mục lên hai liên kết chuyển trang.
+    if(btn.tagName==='A')return;
     const cats=li.lastChild;
     li.addEventListener('mouseenter',()=>{if(desk())queue(li);});
     li.addEventListener('mouseleave',()=>clearTimeout(sw));
     cats.addEventListener('mouseenter',()=>clearTimeout(sw));
     btn.addEventListener('focus',()=>{clearTimeout(sw);if(desk())setOn(li);});
-    btn.addEventListener('click',e=>{
+    btn.addEventListener('click',()=>{
       clearTimeout(sw);
-      if(desk()){
-        if(btn.tagName==='BUTTON')setOn(li);
-      }else{
-        if(btn.tagName==='A'&&!li.classList.contains('on')){e.preventDefault();setOn(li);}
-        else if(btn.tagName==='BUTTON'){setOn(li.classList.contains('on')?null:li);}
-      }
+      if(desk())setOn(li); else setOn(li.classList.contains('on')?null:li);
     });
   });
   solo.addEventListener('mouseenter',()=>{if(desk())queue(null);});
